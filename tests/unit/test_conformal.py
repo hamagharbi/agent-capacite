@@ -50,3 +50,16 @@ def test_aci_tracks_shift():
     tail = slice(1500, None)
     assert np.mean(y[tail] <= U_static[tail]) < 0.8
     assert abs(np.mean(y[tail] <= U_aci[tail]) - 0.9) < 0.04
+
+
+def test_peak_aci_covers_cycle_peak():
+    """La borne de pointe couvre le maximum du cycle au niveau vise, avec un retour differe de 24 h."""
+    rng = np.random.default_rng(3)
+    O, A, H = 1500, 3, 24
+    y = rng.gamma(2.0, 5.0, size=(O, A, H))
+    q = np.broadcast_to(np.array([2.0, 5.0, 8.0, 12.0, 20.0]), (O, A, H, 5)).copy()
+    s = conformal.peak_scores(q, y, 4)
+    assert s.shape == (O, A)
+    Q = conformal.run_aci_peak(s[:500], s[500:], 0.05, 0.01, delay=H)
+    covered = s[500:] <= Q
+    assert abs(covered[300:].mean() - 0.95) < 0.03

@@ -79,7 +79,7 @@ La dernière commande installe le paquet `capagent` et la commande `capagent`. S
 ```bash
 python -m pytest
 ```
-Résultat attendu : `20 passed`. Les tests couvrent l'import SNDlib, le routage, la calibration conforme, le PLNE, le garde-fou et le contrat `ForecastBundle`.
+Résultat attendu : `22 passed`. Les tests couvrent l'import SNDlib, le routage, la calibration conforme, le PLNE, le garde-fou et le contrat `ForecastBundle`.
 
 ## 3. Exécution pas à pas
 

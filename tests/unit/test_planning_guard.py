@@ -72,3 +72,15 @@ def test_guard_clips_budget(cfg, topo, state, module_cost):
     v = Guard(cfg, module_cost, topo.links).check(d, None, None, state, topo, sizing, lambda: d)
     assert v.decision.cost <= cfg.budget_cycle + 1e-6
     assert v.status == "CLIP"
+
+
+def test_guard_peak_floor_adds_module(cfg, topo, state, module_cost):
+    """Une prevision basse ne dispense pas de la marge sur la pointe observee de la semaine."""
+    sizing = _sizing(topo, state, np.full(30, 0.3))
+    d = MilpPlanner(cfg, topo, module_cost).plan(sizing, state, topo, 0, T)
+    peak = _sizing(topo, state, np.full(30, 0.3))
+    peak[6] = 0.95 * peak[6] / 0.3
+    st = dataclasses.replace(state, recent_peak=peak)
+    v = Guard(cfg, module_cost, topo.links).check(d, None, None, st, topo, sizing, lambda: d)
+    assert v.status == "CLIP"
+    assert v.decision.extensions == {topo.arc_link[6]: 1}

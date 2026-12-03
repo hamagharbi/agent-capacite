@@ -65,6 +65,31 @@ def calibration_rows(model: str, seed: int, scenario: str, q, y, cal, test, leve
             rows.append({"model": model, "seed": seed, "scenario": scenario, "kind": "upper",
                          "method": method, "nominal": u, "coverage": float(np.mean((yt <= U)[ok])),
                          "width": float(np.mean((U - q[test][..., conformal._level_index(levels, 0.5)])[ok]))})
+    rows += peak_rows(model, seed, scenario, q, y, cal, test, levels, gamma)
+    return rows
+
+
+def peak_rows(model, seed, scenario, q, y, cal, test, levels, gamma, u=0.95) -> list[dict]:
+    """Couverture de la pointe du cycle (max_h y <= max_h U), la grandeur que le planificateur dimensionne."""
+    ui = conformal._level_index(levels, u)
+    s_cal = conformal.peak_scores(q[cal], y[cal], ui)
+    s = conformal.peak_scores(q[test[0]:], y[test[0]:], ui)
+    Q0 = conformal.conformal_quantile(s_cal, u)
+    corr = {
+        "raw": np.zeros_like(s),
+        "cqr": np.broadcast_to(Q0, s.shape),
+        "aci": conformal.run_aci_peak(s_cal, s, 1 - u, gamma, delay=y.shape[2]),
+    }
+    U_h = conformal.upper_bound("cqr", q[cal], y[cal], q[test[0]:], levels, u)
+    peak_q = np.max(q[test[0]:][..., ui], axis=-1)
+    corr["hourly"] = np.max(U_h, axis=-1) - peak_q
+    rows = []
+    for method, Q in corr.items():
+        Q, ss = Q[: len(test)], s[: len(test)]
+        ok = ~np.isnan(ss)
+        rows.append({"model": model, "seed": seed, "scenario": scenario, "kind": "peak", "method": method,
+                     "nominal": u, "coverage": float(np.mean((ss <= Q)[ok])),
+                     "width": float(np.mean((peak_q[: len(test)] + Q)[ok]))})
     return rows
 
 

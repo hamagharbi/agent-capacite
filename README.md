@@ -22,9 +22,11 @@ src/capagent/       code de l'agent
   explain/          justificatifs par modèle de langage local (optionnel) + gabarit
   evaluation/       métriques, campagnes, frontière coût/risque, figures
 tests/              tests unitaires et tests de contrat (pytest)
-paper/              article (LaTeX)
-slides/             présentation (LaTeX Beamer)
-results/            tableaux et figures produits par les commandes
+paper/              article (LaTeX) et ses tableaux générés (paper/tables/)
+slides/             présentation et pitch (LaTeX Beamer, thème INSAT)
+scripts/            tableaux LaTeX, README en Word, montage des vidéos
+results/            tableaux CSV et figures produits par les commandes
+videos/             vidéo d'installation et vidéo pitch
 ```
 
 ## 1. Prérequis
@@ -79,7 +81,7 @@ La dernière commande installe le paquet `capagent` et la commande `capagent`. S
 ```bash
 python -m pytest
 ```
-Résultat attendu : `22 passed`. Les tests couvrent l'import SNDlib, le routage, la calibration conforme, le PLNE, le garde-fou et le contrat `ForecastBundle`.
+Résultat attendu : `25 passed`. Les tests couvrent l'import SNDlib, le routage, la calibration conforme, le PLNE, le garde-fou, le vérificateur des justificatifs et le contrat `ForecastBundle`.
 
 ## 3. Exécution pas à pas
 
@@ -94,12 +96,14 @@ Télécharge les archives SNDlib (Abilene 49 Mo, GÉANT 40 Mo) depuis le miroir 
 
 ### 3.2 Entraîner les prévisionnistes
 
-Exécution complète (cinq graines par modèle neuronal) :
+Les modèles entraînés pour l'article sont fournis dans `results/<jeu>/models/` : pour reproduire les résultats sans réentraîner, passer directement au 3.3 (les modèles statistiques, eux, se recalculent en quelques minutes avec `--models naive ets sarima`).
+
+Exécution complète (cinq graines par modèle neuronal, modèles utilisés par les bras de l'article) :
 ```bash
-capagent train --dataset abilene
+capagent train --dataset abilene --models naive ets sarima dcrnn lstm dcrnn_nograph
 capagent train --dataset geant --models naive ets sarima dcrnn lstm
 ```
-Sur un ordinateur portable à 12 cœurs logiques, un DCRNN prend environ 13 minutes par graine sur Abilene ; l'ensemble demande quelques heures. Les modèles sont écrits dans `results/<jeu>/models/` et les prévisions dans `results/<jeu>/forecasts/`.
+Sur un ordinateur portable à 12 cœurs logiques, un DCRNN prend 13 à 15 minutes par graine sur Abilene et 20 à 25 minutes sur GÉANT ; l'ensemble demande environ six heures. Sans `--models`, la commande entraîne aussi la variante `dcrnn_nocal`, qu'aucun bras n'utilise. Les modèles sont écrits dans `results/<jeu>/models/` et les prévisions dans `results/<jeu>/forecasts/`.
 
 Exécution rapide (modèles statistiques seulement, moins d'une minute) :
 ```bash
@@ -112,31 +116,33 @@ capagent train --dataset abilene --models naive ets sarima
 capagent evaluate --dataset abilene
 capagent evaluate --dataset geant
 ```
-Produit `results/<jeu>/tables/forecast_summary.csv` (RMSE, MAPE, pinball par horizon) et `calibration_summary.csv` (couverture des méthodes brute, split, CQR et ACI).
+Produit `results/<jeu>/tables/forecast_summary.csv` (RMSE, MAPE, pinball par horizon) et `calibration_summary.csv` : couverture des méthodes brute, split, CQR et ACI, heure par heure (`kind=interval` et `upper`) et sur la pointe du cycle (`kind=peak`). Environ 15 minutes pour Abilene et 8 pour GÉANT.
 
 ### 3.4 Lancer les campagnes réseau
 
 ```bash
-capagent campaign --dataset abilene     # 11 bras x 4 scénarios x 5 graines
-capagent campaign --dataset geant       # test de généralisation
+capagent campaign --dataset abilene     # 12 bras x 4 scénarios x 5 graines (environ 10 min)
+capagent campaign --dataset geant       # 6 bras, test de généralisation (environ 3 min)
 capagent frontier --dataset abilene     # frontière coût/risque
 capagent overhead --dataset abilene     # temps de calcul de chaque module
 ```
+Les durées supposent que `evaluate` a déjà mis en cache les prévisions des scénarios.
 Chaque exécution est enregistrée dans `results/<jeu>/runs/` et dans la base `results/journal.duckdb` ; le résumé avec intervalles de confiance à 95 % est dans `results/<jeu>/tables/campaign.csv`. Options utiles : `--scenarios spike failure`, `--arms classic hybrid`, `--seeds 0 1`.
 
 ### 3.5 Produire les figures
 
 ```bash
 capagent figures
+python scripts/make_tables.py
 ```
-Écrit les figures de l'article dans `results/figures/` (PDF et PNG).
+La première commande écrit les figures dans `results/figures/` (PDF et PNG) ; la seconde écrit les tableaux LaTeX de l'article dans `paper/tables/`.
 
 ### 3.6 Démonstration d'un bras, cycle par cycle
 
 ```bash
-capagent demo --dataset abilene --scenario spike --arm hybrid --seed 0 --explain
+capagent demo --dataset abilene --scenario failure --arm hybrid --seed 0 --explain
 ```
-Affiche pour chaque jour du test le verdict du garde-fou, les modules ajoutés, les reroutages, le coût et les dépassements, suivis d'un justificatif. Scénarios : `nominal`, `spike`, `failure`, `matrix`. Bras : `classic`, `ai_only`, `hybrid`, `hybrid_lstm`, `hybrid_sarima`, `hybrid_nograph`, `hybrid_nocalib`, `hybrid_cqr`, `hybrid_noreroute`, `hybrid_noguard`, `oracle`. Après l'exécution rapide du 3.2, utiliser `--arm hybrid_sarima`.
+Affiche pour chaque jour du test le verdict du garde-fou, les modules ajoutés, les reroutages, le coût et les dépassements, suivis d'un justificatif. Scénarios : `nominal`, `spike`, `failure`, `matrix`. Bras (12) : `classic`, `ai_only`, `hybrid`, `hybrid_lstm`, `hybrid_sarima`, `hybrid_nograph`, `hybrid_nocalib`, `hybrid_cqr`, `hybrid_hourly`, `hybrid_noreroute`, `hybrid_noguard`, `oracle`. Après l'exécution rapide du 3.2, utiliser `--arm hybrid_sarima`.
 
 ### 3.7 Toute la chaîne en une commande
 
@@ -174,17 +180,39 @@ docker compose run --rm agent demo --scenario spike --arm hybrid --explain --llm
 ```bash
 cd paper  && pdflatex main.tex && pdflatex main.tex
 cd ../slides && pdflatex presentation.tex && pdflatex presentation.tex
+pdflatex pitch.tex && pdflatex pitch.tex
 ```
-Les figures sont lues dans `results/figures/` : lancer `capagent figures` avant.
+Les figures sont lues dans `results/figures/` et les tableaux dans `paper/tables/` : lancer `capagent figures` et `python scripts/make_tables.py` avant.
 
-## 7. Reproductibilité
+## 7. Régénérer les vidéos
+
+Les vidéos utilisent la voix française de Windows (SAPI) et ffmpeg fourni par `imageio-ffmpeg` (`pip install imageio-ffmpeg pymupdf pillow`).
+```bash
+python scripts/video/install_video.py record-a   # clone propre, installation, tests, démo rapide
+python scripts/video/install_video.py record-b   # fonctionnalités sur les résultats complets
+python scripts/video/install_video.py build      # videos/installation_et_tests.mp4 (environ 4 min)
+python scripts/video/pitch_video.py              # videos/pitch.mp4 (environ 2 min), après pitch.tex
+```
+
+## 8. Livrables
+
+| Fichier | Contenu |
+|---|---|
+| `paper/main.pdf` | article (10 pages) |
+| `slides/presentation.pdf` | présentation (18 diapositives) |
+| `slides/pitch.pdf` | diapositives du pitch |
+| `videos/installation_et_tests.mp4` | vidéo d'installation et de tests |
+| `videos/pitch.mp4` | vidéo pitch |
+| `README.md`, `README.docx` | ce guide, en Markdown et en Word |
+
+## 9. Reproductibilité
 
 - Graines fixées : 0 à 4 pour les modèles neuronaux, 0 pour la permutation du scénario matrice.
 - Toute la configuration est dans `configs/*.yaml` ; un champ inconnu est refusé au chargement.
 - Les blocs apprentissage, validation, calibration et test sont chronologiques et séparés par des zones tampon de 72 heures.
 - Les versions des bibliothèques sont fixées dans `requirements.txt`.
 
-## 8. Problèmes fréquents
+## 10. Problèmes fréquents
 
 | Symptôme | Cause et solution |
 |---|---|

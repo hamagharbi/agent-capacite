@@ -1,0 +1,119 @@
+{
+  "naive_s0": {
+    "train_time_s": 0.00561809999999241,
+    "order": null
+  },
+  "ets_s0": {
+    "train_time_s": 2.55577250000033,
+    "order": null
+  },
+  "sarima_s0": {
+    "train_time_s": 0.13392919999978403,
+    "order": 24
+  },
+  "dcrnn_s0": {
+    "train_time_s": 779.3965543999998,
+    "epochs": 27,
+    "val_loss": 0.08244568619349882,
+    "n_params": 54168,
+    "device": "cpu"
+  },
+  "dcrnn_s1": {
+    "train_time_s": 760.3791496999993,
+    "epochs": 27,
+    "val_loss": 0.08092987838651677,
+    "n_params": 54168,
+    "device": "cpu"
+  },
+  "dcrnn_s2": {
+    "train_time_s": 902.9098732000002,
+    "epochs": 34,
+    "val_loss": 0.08158040101151814,
+    "n_params": 54168,
+    "device": "cpu"
+  },
+  "dcrnn_s3": {
+    "train_time_s": 913.5924530000002,
+    "epochs": 28,
+    "val_loss": 0.08045510321994592,
+    "n_params": 54168,
+    "device": "cpu"
+  },
+  "dcrnn_s4": {
+    "train_time_s": 640.8446122000005,
+    "epochs": 25,
+    "val_loss": 0.08154271531438753,
+    "n_params": 54168,
+    "device": "cpu"
+  },
+  "lstm_s0": {
+    "train_time_s": 319.99298889999955,
+    "epochs": 24,
+    "val_loss": 0.0810335846748174,
+    "n_params": 59512,
+    "device": "cpu"
+  },
+  "lstm_s1": {
+    "train_time_s": 370.47865789999923,
+    "epochs": 28,
+    "val_loss": 0.08152627377172651,
+    "n_params": 59512,
+    "device": "cpu"
+  },
+  "lstm_s2": {
+    "train_time_s": 451.59695420000025,
+    "epochs": 34,
+    "val_loss": 0.08140075349279362,
+    "n_params": 59512,
+    "device": "cpu"
+  },
+  "lstm_s3": {
+    "train_time_s": 318.30505260000064,
+    "epochs": 24,
+    "val_loss": 0.08226349589474279,
+    "n_params": 59512,
+    "device": "cpu"
+  },
+  "lstm_s4": {
+    "train_time_s": 451.80573659999936,
+    "epochs": 34,
+    "val_loss": 0.08141375644766895,
+    "n_params": 59512,
+    "device": "cpu"
+  },
+  "dcrnn_nograph_s0": {
+    "train_time_s": 539.3663011000008,
+    "epochs": 24,
+    "val_loss": 0.08091250577619992,
+    "n_params": 54168,
+    "device": "cpu"
+  },
+  "dcrnn_nograph_s1": {
+    "train_time_s": 693.7240914999984,
+    "epochs": 31,
+    "val_loss": 0.0815304741495134,
+    "n_params": 54168,
+    "device": "cpu"
+  },
+  "dcrnn_nograph_s2": {
+    "train_time_s": 331.8790652000007,
+    "epochs": 16,
+    "val_loss": 0.08358922236907537,
+    "n_params": 54168,
+    "device": "cpu"
+  },
+  "dcrnn_nograph_s3": {
+    "train_time_s": 433.72368110000025,
+    "epochs": 21,
+    "val_loss": 0.08295502178776505,
+    "n_params": 54168,
+    "device": "cpu"
+  },
+  "dcrnn_nograph_s4": {
+    "train_time_s": 516.2506931999997,
+    "epochs": 25,
+    "val_loss": 0.08181629139889454,
+    "n_params": 54168,
+    "device": "cpu"
+  }
+}

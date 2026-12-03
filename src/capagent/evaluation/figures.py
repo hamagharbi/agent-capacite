@@ -100,6 +100,32 @@ def fig_calibration(cfg: Config, model="dcrnn"):
     _save(fig, f"{cfg.dataset}_calibration")
 
 
+PEAK_STYLE = {"raw": (C[1], "quantile 0,95 brut"), "hourly": (C[3], "CQR horaire"),
+              "cqr": (C[2], "CQR de pointe"), "aci": (C[0], "ACI de pointe")}
+
+
+def fig_peak_coverage(cfg: Config, model="dcrnn", u=0.95):
+    """Couverture de la pointe du cycle par scenario : la grandeur que le planificateur dimensionne."""
+    df = pd.read_csv(cfg.results_dir / "tables" / "calibration_summary.csv")
+    df = df[(df.model == model) & (df.kind == "peak") & np.isclose(df.nominal, u)]
+    scns = [s for s in SCEN_LABEL if s in set(df.scenario)]
+    fig, ax = plt.subplots(figsize=(3.4, 2.3))
+    w = 0.8 / len(PEAK_STYLE)
+    for i, (method, (col, name)) in enumerate(PEAK_STYLE.items()):
+        g = df[df.method == method].set_index("scenario").reindex(scns)
+        x = np.arange(len(scns)) + (i - (len(PEAK_STYLE) - 1) / 2) * w
+        ax.bar(x, g.coverage, width=w * 0.88, color=col, label=name, yerr=_err(g, "coverage"),
+               error_kw={"lw": 0.8, "capsize": 1.5, "ecolor": INK})
+    ax.axhline(u, color=INK, lw=0.8, ls=":")
+    ax.text(len(scns) - 0.5, u + 0.005, "nominal 0,95", color=INK2, fontsize=6.5, ha="right", va="bottom")
+    ax.set_xticks(range(len(scns)), [SCEN_LABEL[s] for s in scns])
+    ax.set_ylim(0.5, 1.0)
+    ax.set_ylabel("Couverture de la pointe du cycle")
+    ax.grid(axis="x", visible=False)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2)
+    _save(fig, f"{cfg.dataset}_peak_coverage")
+
+
 def fig_coverage_shift(cfg: Config, model="dcrnn", seed=0, scen="failure", h=0):
     """Couverture glissante (24 h) de l'intervalle a 90 % a l'horizon h+1, CQR fige contre ACI."""
     ds = pipeline.load(cfg)
@@ -223,7 +249,7 @@ def make_all(cfgs: list[Config]):
     _style()
     for cfg in cfgs:
         tab = cfg.results_dir / "tables"
-        jobs = [fig_forecast_error, fig_calibration, fig_arms, fig_frontier]
+        jobs = [fig_forecast_error, fig_calibration, fig_peak_coverage, fig_arms, fig_frontier]
         if cfg.dataset == "abilene":
             jobs += [fig_coverage_shift, fig_timeline]
         for fn in jobs:

@@ -6,9 +6,8 @@ __pycache__/
 data/raw/*.tgz
 data/interim/
 data/processed/
-# artefacts lourds (recrees par `capagent train`)
+# artefacts lourds (recrees par `capagent train` et `capagent evaluate`) ; les modeles (quelques Mo) sont versionnes
 results/*/forecasts/
-results/*/models/
 results/*/runs_frontier/
 results/journal.duckdb*
 results/logs/

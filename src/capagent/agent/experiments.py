@@ -43,8 +43,9 @@ def model_path(cfg: Config, model: str, seed: int) -> Path:
     return cfg.results_dir / "models" / f"{model}_s{seed}.pt"
 
 
-def train_model(ds: Dataset, model: str, seed: int, log: dict) -> None:
-    """Entraine un modele sur le jeu nominal, enregistre ses poids et ses previsions nominales."""
+def train_model(ds: Dataset, model: str, seed: int, log: dict, reuse: bool = False) -> None:
+    """Entraine un modele sur le jeu nominal, enregistre ses poids et ses previsions nominales.
+    Avec reuse, un modele neuronal dont les poids existent deja est recharge au lieu d'etre reentraine."""
     cfg = ds.cfg
     fd = ForecastData(ds)
     origins = fd.eval_origins()
@@ -56,10 +57,15 @@ def train_model(ds: Dataset, model: str, seed: int, log: dict) -> None:
     else:
         kind, g, c = NEURAL[model]
         m = NeuralForecaster(fd, kind, use_graph=g, use_calendar=c)
-        m.fit(seed)
-        m.save(model_path(cfg, model, seed))
-        info = {"train_time_s": m.train_time_s, "epochs": m.epochs_run, "val_loss": m.val_loss,
-                "n_params": m.n_params, "device": str(m.device)}
+        path = model_path(cfg, model, seed)
+        if reuse and path.exists():
+            m.load(path)
+            info = log.get(f"{model}_s{seed}", {"reused_weights": True})
+        else:
+            m.fit(seed)
+            m.save(path)
+            info = {"train_time_s": m.train_time_s, "epochs": m.epochs_run, "val_loss": m.val_loss,
+                    "n_params": m.n_params, "device": str(m.device)}
     q = m.predict(origins)
     save_forecast(forecast_path(cfg, "nominal", model, seed), q, origins, fd.levels)
     log[f"{model}_s{seed}"] = info
@@ -73,8 +79,9 @@ def train_all(ds: Dataset, models: list[str], seeds: tuple[int, ...] | None = No
         for seed in (seeds if (seeds is not None and is_stochastic(model)) else model_seeds(cfg, model)):
             if not force and forecast_path(cfg, "nominal", model, seed).exists():
                 continue
-            print(f"[train] {cfg.dataset} {model} graine {seed}", flush=True)
-            train_model(ds, model, seed, log)
+            reuse = not force and model in NEURAL and model_path(cfg, model, seed).exists()
+            print(f"[train] {cfg.dataset} {model} graine {seed}" + (" (poids existants)" if reuse else ""), flush=True)
+            train_model(ds, model, seed, log, reuse=reuse)
             log_path.parent.mkdir(parents=True, exist_ok=True)
             log_path.write_text(json.dumps(log, indent=2))
     return log

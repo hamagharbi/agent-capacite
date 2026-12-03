@@ -100,14 +100,15 @@ def _clean(demand: pd.DataFrame, cfg: Config, n_train_rows: int) -> pd.DataFrame
     return demand
 
 
-def _capacities(net: Network, topo: Topology, y_max: np.ndarray, train: tuple[int, int],
+def _capacities(net: Network, topo: Topology, y_max: np.ndarray, ref: tuple[int, int],
                 cfg: Config) -> np.ndarray:
     if cfg.capacity_rule == "sndlib":
         return np.array([l.capacity for l in net.links])
     # Regle documentee pour GEANT (aucune capacite installee dans SNDlib) : plus petit debit SDH
-    # tel que le centile 99 de la charge horaire du lien sur l'apprentissage reste sous
+    # tel que le centile 99 de la charge horaire du lien sur le bloc de reference (la calibration,
+    # derniere periode connue avant le test, comme pour le facteur d'echelle d'Abilene) reste sous
     # rule_peak_util. Le centile 99 ecarte les quelques heures de mesure aberrante.
-    peak = np.nanpercentile(y_max[train[0]:train[1]], 99, axis=0)
+    peak = np.nanpercentile(y_max[ref[0]:ref[1]], 99, axis=0)
     caps = []
     for li, link in enumerate(topo.links):
         arcs = [i for i, l in enumerate(topo.arc_link) if l == link]
@@ -138,7 +139,7 @@ def prepare(cfg: Config, force: bool = False) -> Dataset:
         y_mean[~complete] = np.nan
         hours = hourly.max().index
         blocks = chronological_blocks(len(hours), cfg)
-        cap = _capacities(net, topo, y_max, blocks.train, cfg)
+        cap = _capacities(net, topo, y_max, blocks.calib, cfg)
         scale = 1.0
         if cfg.target_peak_util:
             arc_cap = np.array([cap[topo.links.index(l)] for l in topo.arc_link])

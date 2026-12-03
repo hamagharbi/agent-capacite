@@ -24,16 +24,18 @@ from . import experiments
 
 ARMS = {
     # bras : (modele, calibration, planificateur, garde-fou)
+    # aci_peak / cqr_peak : borne calibree sur la pointe du cycle ; aci : borne calibree heure par heure
     "classic":          (None, None, "fixed", False),
-    "ai_only":          ("dcrnn", "aci", "greedy", False),
-    "hybrid":           ("dcrnn", "aci", "milp", True),
-    "hybrid_lstm":      ("lstm", "aci", "milp", True),
-    "hybrid_sarima":    ("sarima", "aci", "milp", True),
-    "hybrid_nograph":   ("dcrnn_nograph", "aci", "milp", True),
+    "ai_only":          ("dcrnn", "aci_peak", "greedy", False),
+    "hybrid":           ("dcrnn", "aci_peak", "milp", True),
+    "hybrid_lstm":      ("lstm", "aci_peak", "milp", True),
+    "hybrid_sarima":    ("sarima", "aci_peak", "milp", True),
+    "hybrid_nograph":   ("dcrnn_nograph", "aci_peak", "milp", True),
     "hybrid_nocalib":   ("dcrnn", "raw", "milp", True),
-    "hybrid_cqr":       ("dcrnn", "cqr", "milp", True),
-    "hybrid_noreroute": ("dcrnn", "aci", "milp_noreroute", True),
-    "hybrid_noguard":   ("dcrnn", "aci", "milp", False),
+    "hybrid_cqr":       ("dcrnn", "cqr_peak", "milp", True),
+    "hybrid_hourly":    ("dcrnn", "aci", "milp", True),
+    "hybrid_noreroute": ("dcrnn", "aci_peak", "milp_noreroute", True),
+    "hybrid_noguard":   ("dcrnn", "aci_peak", "milp", False),
     "oracle":           (None, None, "oracle", False),
 }
 
@@ -77,20 +79,33 @@ class DecisionBounds:
         test = np.arange(first_test, len(origins))
         u = 1 - risk_level
         levels = fd_s.levels
+        ui = conformal._level_index(levels, u)
+        Q0 = 0.0
         if calib == "raw":
-            U = q[test][..., conformal._level_index(levels, u)]
+            U = q[test][..., ui]
         elif calib in ("cqr", "split"):
             U = conformal.upper_bound(calib, q[cal], y[cal], q[test], levels, u)
         elif calib == "aci":
             U = conformal.run_aci("upper", q[cal], y[cal], q[test], y[test], levels, u, cfg.aci_gamma)
+        elif calib in ("cqr_peak", "aci_peak"):
+            # Borne calibree sur la pointe du cycle, la grandeur que le planificateur dimensionne.
+            s_cal = conformal.peak_scores(q[cal], y[cal], ui)
+            Q0 = conformal.conformal_quantile(s_cal, u)                          # [A]
+            if calib == "cqr_peak":
+                Qt = np.broadcast_to(Q0, (len(test), len(Q0)))
+            else:
+                s_test = conformal.peak_scores(q[test], y[test], ui)
+                Qt = conformal.run_aci_peak(s_cal, s_test, 1 - u, cfg.aci_gamma, delay=y.shape[2])
+            U = np.maximum(q[test][..., ui] + Qt[:, :, None], 0)
+            Q0 = np.asarray(Q0)[None, :]
         else:
             raise ValueError(calib)
         med = conformal._level_index(levels, 0.5)
         self.U = U
         self.q = q[test]
         self.median = q[test][..., med]
-        ref = np.mean(q[cal][..., conformal._level_index(levels, u)] - q[cal][..., med], axis=-1)
-        self.width_ref = np.median(ref, axis=0) + 1e-6           # par arc
+        ref = np.mean(q[cal][..., ui] - q[cal][..., med], axis=-1) + Q0
+        self.width_ref = np.maximum(np.median(ref, axis=0), 0) + 1e-6           # par arc
         self.index = {int(origins[i]): k for k, i in enumerate(test)}
         self.model, self.calib = model, calib
 

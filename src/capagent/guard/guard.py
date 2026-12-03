@@ -85,7 +85,9 @@ class Guard:
                 continue
             arcs = [i for i, l in enumerate(topo.arc_link) if l == link]
             cap = state.capacity[li] + cfg.module_capacity * ext.get(link, 0)
-            need = max(load[arcs])
+            # Le garde-fou ne s'appuie pas sur la seule prevision : la pointe observee sur la fenetre
+            # du repli doit aussi tenir sous la marge, sur les deux sens du lien.
+            need = max(max(load[arcs]), cfg.guard_peak_floor * max(state.recent_peak[arcs]))
             if need > cfg.rho_max * cap:
                 room = cfg.max_modules_per_link - int(state.modules[li]) - ext.get(link, 0)
                 extra = min(room, math.ceil((need / cfg.rho_max - cap) / cfg.module_capacity))

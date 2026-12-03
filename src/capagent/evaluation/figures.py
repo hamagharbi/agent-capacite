@@ -96,11 +96,11 @@ def fig_calibration(cfg: Config, model="dcrnn"):
         ax.set_xlabel("Couverture nominale")
         ax.set_ylabel("Couverture observée (test)")
         ax.set_title(title, color=INK)
-    axes[1].legend(loc="lower right")
+    axes[0].legend(loc="lower right")
     _save(fig, f"{cfg.dataset}_calibration")
 
 
-def fig_coverage_shift(cfg: Config, model="dcrnn", seed=0, scen="spike", h=0):
+def fig_coverage_shift(cfg: Config, model="dcrnn", seed=0, scen="failure", h=0):
     """Couverture glissante (24 h) de l'intervalle a 90 % a l'horizon h+1, CQR fige contre ACI."""
     ds = pipeline.load(cfg)
     sc = scenarios.build(ds, scen)
@@ -126,12 +126,15 @@ def fig_coverage_shift(cfg: Config, model="dcrnn", seed=0, scen="spike", h=0):
         col, _, name = METHOD_STYLE[method]
         ax.plot(t, roll, color=col, label=name, lw=1.3)
     ax.axhline(0.9, color=INK2, lw=0.8, ls=":")
-    ax.axvspan(0, 66 / 24, color="#efefef", zorder=0, lw=0)
-    ax.set_xlabel("Jours depuis le début du pic")
+    if scen == "spike":
+        ax.axvspan(0, 66 / 24, color="#efefef", zorder=0, lw=0)
+    else:
+        ax.axvline(0, color=INK2, lw=0.8)
+    ax.set_xlabel("Jours depuis le début du scénario")
     ax.set_ylabel("Couverture glissante sur 24 h")
-    ax.set_ylim(0.5, 1.0)
-    ax.legend(loc="lower right")
-    _save(fig, f"{cfg.dataset}_coverage_shift")
+    ax.set_ylim(0.4, 1.0)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2)
+    _save(fig, f"{cfg.dataset}_coverage_{scen}")
 
 
 def fig_frontier(cfg: Config):

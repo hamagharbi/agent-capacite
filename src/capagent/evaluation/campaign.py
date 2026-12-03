@@ -19,7 +19,7 @@ from ..uncertainty import conformal
 from .stats import mean_ci
 
 SCENARIOS = ("nominal", "spike", "failure", "matrix")
-ARMS_MAIN = ("classic", "ai_only", "hybrid", "hybrid_nograph", "hybrid_nocalib", "hybrid_cqr",
+ARMS_MAIN = ("classic", "ai_only", "hybrid", "hybrid_nograph", "hybrid_nocalib", "hybrid_cqr", "hybrid_hourly",
              "hybrid_noreroute", "hybrid_noguard", "hybrid_lstm", "hybrid_sarima", "oracle")
 ARMS_GEN = ("classic", "ai_only", "hybrid", "hybrid_lstm", "hybrid_sarima", "oracle")
 METRICS = ("overload_arc_hours", "overload_volume", "congestion_arc_hours", "cost", "modules",

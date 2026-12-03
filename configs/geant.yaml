@@ -1,6 +1,7 @@
 # Jeu de generalisation : GEANT (SNDlib), matrices au pas de 15 minutes, mai a aout 2005.
 # Le fichier SNDlib ne donne aucune capacite installee : la regle "rule" choisit, pour chaque lien,
-# le plus petit debit SDH qui garde la pointe d'apprentissage sous rule_peak_util.
+# le plus petit debit SDH qui garde le centile 99 de la calibration sous rule_peak_util
+# (meme bloc de reference et meme cible de 80 % que le facteur d'echelle d'Abilene).
 # Les hyperparametres sont ceux d'Abilene, sans nouveau reglage.
 dataset: geant
 network_file: data/raw/geant-network.txt
@@ -8,4 +9,4 @@ archive: data/raw/geant.tgz
 archive_url: https://sndlib.put.poznan.pl/download/directed-geant-uhlig-15min-over-4months-ALL-native.tgz
 native_step_min: 15
 capacity_rule: rule
-rule_peak_util: 0.6
+rule_peak_util: 0.8

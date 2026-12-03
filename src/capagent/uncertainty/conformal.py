@@ -95,6 +95,29 @@ class AdaptiveConformal:
             self.buffer = self.buffer[-self.window:]
 
 
+def peak_scores(q: np.ndarray, y: np.ndarray, level_idx: int) -> np.ndarray:
+    """Score de la pointe du cycle : max_h y - max_h q^(u), de forme [O, A] (NaN si aucune cible connue)."""
+    with np.errstate(all="ignore"):
+        known = np.any(~np.isnan(y), axis=-1)
+        peak = np.where(known, np.nanmax(np.where(np.isnan(y), -np.inf, y), axis=-1), np.nan)
+    return peak - np.max(q[..., level_idx], axis=-1)
+
+
+def run_aci_peak(s_cal: np.ndarray, s: np.ndarray, alpha: float, gamma: float, delay: int) -> np.ndarray:
+    """ACI sur le score de pointe, une origine par heure. Le score de l'origine o n'est connu qu'apres
+    la fin de son cycle, soit `delay` heures plus tard. Retourne la correction Q [O, A]."""
+    aci = AdaptiveConformal(s_cal, alpha, gamma)
+    O, A = s.shape
+    Qs = np.zeros((O, A))
+    known = np.ones(A, dtype=bool)
+    for o in range(O):
+        src = o - delay
+        if src >= 0:
+            aci.update(s[src], known, Qs[src])
+        Qs[o] = aci.current_Q()
+    return Qs
+
+
 def score_fn(kind: str, levels: np.ndarray, nominal: float):
     if kind == "interval":
         lo_i = _level_index(levels, (1 - nominal) / 2)

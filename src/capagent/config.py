@@ -66,6 +66,10 @@ class Config:
     # Repli et bras classique
     fixed_margin: float = 0.10
     fixed_window_hours: int = 168
+    # G3 verifie aussi la marge sur la pointe observee (fenetre du repli) multipliee par ce facteur.
+    # 1.1 = 1 + fixed_margin : le garde-fou n'est jamais moins prudent que la regle de l'operateur.
+    # 0 desactive ce plancher et G3 ne verifie que la borne du previsionniste.
+    guard_peak_floor: float = 1.1
     # Explication
     llm_model: str = "qwen2.5:1.5b"
     llm_url: str = "http://localhost:11434"

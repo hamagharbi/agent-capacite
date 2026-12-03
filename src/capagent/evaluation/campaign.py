@@ -145,32 +145,31 @@ def overhead(cfg: Config, n_cycles: int = 20) -> pd.DataFrame:
     for kind in ("dcrnn", "lstm"):
         m = NeuralForecaster(fd, kind, device="cpu")
         m.load(experiments.model_path(cfg, kind, 0))
-        timed(f"prevision {kind} (1 origine)", lambda t, m=m: m.predict(np.array([t])), cyc)
+        timed(f"prévision {kind} (1 origine)", lambda t, m=m: m.predict(np.array([t])), cyc)
     sar = Sarima(fd)
     sar.fit()
-    timed("prevision sarima (1 origine)", lambda t: sar.predict(np.array([t])), cyc)
-    # ACI : 24 mises a jour horaires et un calcul de borne par cycle
+    timed("prévision sarima (1 origine)", lambda t: sar.predict(np.array([t])), cyc)
+    # ACI de pointe (borne de l'agent hybride) : une origine par heure, donc 24 mises a jour par cycle
     q, origins = experiments.scenario_forecast(ds, scenarios.build(ds, "nominal"), "dcrnn", 0)
     y = fd.targets(origins)
     pos = {int(o): i for i, o in enumerate(origins)}
     cal = np.array([pos[o] for o in fd.origins("calib")])
-    score, _, _ = conformal.score_fn("upper", fd.levels, 1 - cfg.risk_level)
-    aci = conformal.AdaptiveConformal(score(q[cal], y[cal]), cfg.risk_level, cfg.aci_gamma)
-    A, H = y.shape[1], y.shape[2]
+    ui = conformal._level_index(fd.levels, 1 - cfg.risk_level)
+    aci = conformal.AdaptiveConformal(conformal.peak_scores(q[cal], y[cal], ui), cfg.risk_level, cfg.aci_gamma)
+    A = y.shape[1]
 
     def aci_cycle(_):
         for _h in range(24):
-            aci.update(np.zeros((A, H)), np.ones((A, H), dtype=bool), np.zeros((A, H)))
-        aci.current_Q()
+            aci.update(np.zeros(A), np.ones(A, dtype=bool), aci.current_Q())
 
-    timed("calibration ACI (24 mises a jour)", aci_cycle, cyc)
+    timed("calibration ACI de pointe (24 mises à jour)", aci_cycle, cyc)
     for arm in ("hybrid", "classic", "ai_only"):
         s = orchestrator.run_arm(ds, scenarios.build(ds, "spike"), arm, 0)
         rows.append({"module": f"planification ({arm})", "ms_mean": s["plan_ms_mean"],
                      "ms_p95": float(np.percentile([r["plan_ms"] for r in s["records"]], 95)),
                      "peak_mib_python": float("nan")})
         if arm == "hybrid":
-            rows.append({"module": "garde-fou G1 a G5", "ms_mean": s["guard_ms_mean"],
+            rows.append({"module": "garde-fou G1 à G5", "ms_mean": s["guard_ms_mean"],
                          "ms_p95": float(np.percentile([r["guard_ms"] for r in s["records"]], 95)),
                          "peak_mib_python": float("nan")})
     df = pd.DataFrame(rows)

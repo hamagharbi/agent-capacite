@@ -1,0 +1,15 @@
+# Versions utilisees pour les resultats du rapport (Python 3.13, CPU).
+# PyTorch CPU : installer d'abord depuis l'index CPU (voir README), puis ce fichier.
+numpy==2.4.6
+pandas==3.1.1
+scipy==1.15.2
+statsmodels==0.15.0
+networkx==3.4.2
+pyarrow==26.0.1
+pulp==4.3.1
+highspy==1.16.1
+duckdb==2.0.1
+matplotlib==3.11.2
+PyYAML==6.0.3
+torch==2.9.1
+pytest>=8

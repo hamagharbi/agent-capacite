@@ -1,0 +1,19 @@
+# docker compose run --rm agent prepare
+# docker compose run --rm agent demo --scenario spike --explain --llm
+services:
+  agent:
+    build: .
+    volumes:
+      - ./data:/app/data
+      - ./results:/app/results
+    environment:
+      - CAPAGENT_LLM_URL=http://ollama:11434
+    depends_on:
+      - ollama
+  # Modele de langage local, optionnel : seul le module d'explication l'utilise.
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama:/root/.ollama
+volumes:
+  ollama:

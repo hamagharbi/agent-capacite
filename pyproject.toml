@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "capagent"
+version = "1.0.0"
+description = "Agent hybride de planification de capacite : prevision probabiliste sur graphe et optimisation sous incertitude"
+requires-python = ">=3.11"
+readme = "README.md"
+
+[project.scripts]
+capagent = "capagent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,195 @@
+# Agent hybride de planification de capacité
+
+Projet 1 du module *Réseaux haut débit et applications* (RT4, INSAT, Université de Carthage).
+
+L'agent prévoit la charge de chaque lien d'un réseau de transport avec des quantiles (DCRNN sur le graphe des arcs), calibre la borne supérieure par prédiction conforme adaptative (ACI), choisit les extensions de capacité et les reroutages par programmation linéaire en nombres entiers (PuLP + HiGHS), puis fait vérifier chaque décision par cinq règles métier qui peuvent revenir à une règle de marge fixe. L'évaluation rejoue les matrices de trafic réelles d'Abilene et de GÉANT (SNDlib).
+
+Équipe : Mohamed Gharbi, Mohamed Ali Ayachi, Youssef Eladab, Alaa Ilahi, Akrem Bouslama, Mohamed Louay Bourkhis, Amine Brahim.
+
+## Contenu du dépôt
+
+```
+configs/            configuration YAML d'une expérience (abilene.yaml, geant.yaml)
+data/raw/           topologies SNDlib (les archives de matrices sont téléchargées par `prepare`)
+src/capagent/       code de l'agent
+  data/             import SNDlib, routage ECMP, charges par arc, scénarios
+  forecast/         naïf saisonnier, Holt-Winters, SARIMA, LSTM, DCRNN
+  uncertainty/      calibration conforme : split, CQR, ACI
+  planning/         PLNE capacité + reroutage, glouton, marge fixe
+  guard/            règles G1 à G5 et repli
+  simulation/       rejeu de la demande et mesure des dépassements
+  agent/            orchestrateur (boucle MAPE-K), journal DuckDB
+  explain/          justificatifs par modèle de langage local (optionnel) + gabarit
+  evaluation/       métriques, campagnes, frontière coût/risque, figures
+tests/              tests unitaires et tests de contrat (pytest)
+paper/              article (LaTeX)
+slides/             présentation (LaTeX Beamer)
+results/            tableaux et figures produits par les commandes
+```
+
+## 1. Prérequis
+
+| Élément | Version testée | Remarque |
+|---|---|---|
+| Système | Windows 11, Linux ou macOS | |
+| Python | 3.13 (3.11 minimum) | |
+| Espace disque | 6 Go | données 300 Mo, prévisions mises en cache environ 4 Go |
+| Mémoire | 8 Go | |
+| Processeur graphique | non requis | tout tourne sur processeur |
+| Git | 2.40 ou plus | |
+| Docker | 24 ou plus | seulement pour l'installation par conteneur |
+| LaTeX (MiKTeX ou TeX Live) | | seulement pour recompiler l'article et la présentation |
+| Ollama | | seulement pour les justificatifs en langue naturelle |
+
+## 2. Installation pas à pas
+
+### 2.1 Récupérer le code
+
+```bash
+git clone https://github.com/hamagharbi/agent-capacite.git
+cd agent-capacite
+```
+
+### 2.2 Créer l'environnement Python
+
+Linux, macOS ou Git Bash :
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Git Bash sous Windows : source .venv/Scripts/activate
+```
+PowerShell :
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+### 2.3 Installer les dépendances
+
+PyTorch est installé en version processeur (environ 200 Mo au lieu de 2,5 Go pour la version CUDA) :
+```bash
+python -m pip install --upgrade pip
+python -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements.txt
+python -m pip install -e .
+```
+La dernière commande installe le paquet `capagent` et la commande `capagent`. Sans elle, préfixer chaque commande par `PYTHONPATH=src` et utiliser `python -m capagent`.
+
+### 2.4 Vérifier l'installation
+
+```bash
+python -m pytest
+```
+Résultat attendu : `20 passed`. Les tests couvrent l'import SNDlib, le routage, la calibration conforme, le PLNE, le garde-fou et le contrat `ForecastBundle`.
+
+## 3. Exécution pas à pas
+
+Toutes les commandes se lancent depuis la racine du dépôt. `--dataset` vaut `abilene`, `geant` ou `all`.
+
+### 3.1 Télécharger et préparer les données
+
+```bash
+capagent prepare --dataset all
+```
+Télécharge les archives SNDlib (Abilene 49 Mo, GÉANT 40 Mo) depuis le miroir `sndlib.put.poznan.pl`, nettoie les matrices, calcule la matrice de routage ECMP et les charges horaires par arc, et écrit `data/processed/<jeu>/`. La commande affiche le découpage chronologique et le facteur d'échelle. Si le téléchargement échoue, placer les archives à la main dans `data/raw/abilene.tgz` et `data/raw/geant.tgz` (adresses dans `configs/*.yaml`).
+
+### 3.2 Entraîner les prévisionnistes
+
+Exécution complète (cinq graines par modèle neuronal) :
+```bash
+capagent train --dataset abilene
+capagent train --dataset geant --models naive ets sarima dcrnn lstm
+```
+Sur un ordinateur portable à 12 cœurs logiques, un DCRNN prend environ 13 minutes par graine sur Abilene ; l'ensemble demande quelques heures. Les modèles sont écrits dans `results/<jeu>/models/` et les prévisions dans `results/<jeu>/forecasts/`.
+
+Exécution rapide (modèles statistiques seulement, moins d'une minute) :
+```bash
+capagent train --dataset abilene --models naive ets sarima
+```
+
+### 3.3 Mesurer la qualité des prévisions et la calibration
+
+```bash
+capagent evaluate --dataset abilene
+capagent evaluate --dataset geant
+```
+Produit `results/<jeu>/tables/forecast_summary.csv` (RMSE, MAPE, pinball par horizon) et `calibration_summary.csv` (couverture des méthodes brute, split, CQR et ACI).
+
+### 3.4 Lancer les campagnes réseau
+
+```bash
+capagent campaign --dataset abilene     # 11 bras x 4 scénarios x 5 graines
+capagent campaign --dataset geant       # test de généralisation
+capagent frontier --dataset abilene     # frontière coût/risque
+capagent overhead --dataset abilene     # temps de calcul de chaque module
+```
+Chaque exécution est enregistrée dans `results/<jeu>/runs/` et dans la base `results/journal.duckdb` ; le résumé avec intervalles de confiance à 95 % est dans `results/<jeu>/tables/campaign.csv`. Options utiles : `--scenarios spike failure`, `--arms classic hybrid`, `--seeds 0 1`.
+
+### 3.5 Produire les figures
+
+```bash
+capagent figures
+```
+Écrit les figures de l'article dans `results/figures/` (PDF et PNG).
+
+### 3.6 Démonstration d'un bras, cycle par cycle
+
+```bash
+capagent demo --dataset abilene --scenario spike --arm hybrid --seed 0 --explain
+```
+Affiche pour chaque jour du test le verdict du garde-fou, les modules ajoutés, les reroutages, le coût et les dépassements, suivis d'un justificatif. Scénarios : `nominal`, `spike`, `failure`, `matrix`. Bras : `classic`, `ai_only`, `hybrid`, `hybrid_lstm`, `hybrid_sarima`, `hybrid_nograph`, `hybrid_nocalib`, `hybrid_cqr`, `hybrid_noreroute`, `hybrid_noguard`, `oracle`. Après l'exécution rapide du 3.2, utiliser `--arm hybrid_sarima`.
+
+### 3.7 Toute la chaîne en une commande
+
+```bash
+capagent all
+```
+
+## 4. Justificatifs par modèle de langage (optionnel)
+
+```bash
+# installer Ollama : https://ollama.com
+ollama pull qwen2.5:1.5b
+capagent demo --scenario spike --arm hybrid --explain --llm
+capagent explain-eval --dataset abilene --n 40
+```
+Le modèle ne participe pas à la décision. Chaque texte est vérifié (nombres et noms d'arcs) avant affichage ; en cas d'échec ou d'absence d'Ollama, un gabarit déterministe prend le relais.
+
+## 5. Installation par Docker
+
+```bash
+docker build -t capagent .
+docker run --rm -v "$PWD/data:/app/data" -v "$PWD/results:/app/results" capagent prepare --dataset abilene
+docker run --rm -v "$PWD/data:/app/data" -v "$PWD/results:/app/results" capagent train --dataset abilene --models naive ets sarima
+docker run --rm -v "$PWD/data:/app/data" -v "$PWD/results:/app/results" capagent demo --arm hybrid_sarima --explain
+```
+Avec le modèle de langage :
+```bash
+docker compose up -d ollama
+docker compose exec ollama ollama pull qwen2.5:1.5b
+docker compose run --rm agent demo --scenario spike --arm hybrid --explain --llm
+```
+
+## 6. Recompiler l'article et la présentation
+
+```bash
+cd paper  && pdflatex main.tex && pdflatex main.tex
+cd ../slides && pdflatex presentation.tex && pdflatex presentation.tex
+```
+Les figures sont lues dans `results/figures/` : lancer `capagent figures` avant.
+
+## 7. Reproductibilité
+
+- Graines fixées : 0 à 4 pour les modèles neuronaux, 0 pour la permutation du scénario matrice.
+- Toute la configuration est dans `configs/*.yaml` ; un champ inconnu est refusé au chargement.
+- Les blocs apprentissage, validation, calibration et test sont chronologiques et séparés par des zones tampon de 72 heures.
+- Les versions des bibliothèques sont fixées dans `requirements.txt`.
+
+## 8. Problèmes fréquents
+
+| Symptôme | Cause et solution |
+|---|---|
+| `FileNotFoundError ... lancer d'abord la commande train` | Les prévisions nominales n'existent pas : lancer `capagent train`. |
+| `[campaign] ... modele absent, ignore` | Le bras demande un modèle non entraîné : entraîner ce modèle ou choisir un autre bras avec `--arms`. |
+| `No space left on device` | Les prévisions mises en cache occupent environ 4 Go ; supprimer `results/*/forecasts/<scénario>` pour les scénarios inutiles. |
+| PuLP ne trouve pas HiGHS | `python -m pip install highspy` ; à défaut, le solveur CBC fourni avec PuLP est utilisé. |
+| Justificatifs « gabarit » au lieu du modèle de langage | Ollama n'est pas lancé ou le modèle n'est pas téléchargé (section 4). |

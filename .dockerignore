@@ -1,0 +1,9 @@
+.git
+.venv
+data/raw/*.tgz
+data/interim
+data/processed
+results
+paper
+slides
+videos

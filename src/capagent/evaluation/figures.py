@@ -234,4 +234,4 @@ def make_all(cfgs: list[Config]):
                 fn(cfg)
                 print(f"[figures] {cfg.dataset} {name}")
             except (FileNotFoundError, KeyError) as exc:
-                print(f"[figures] {cfg.dataset} {name} ignoree : {exc}")
+                print(f"[figures] {cfg.dataset} {name} ignorée : {exc}")

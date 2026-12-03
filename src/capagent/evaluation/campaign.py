@@ -76,14 +76,14 @@ def run(cfg: Config, scenario_names=None, arms=None, seeds=None) -> pd.DataFrame
         for arm in arms:
             for seed in _seeds(cfg, arm, seeds):
                 if not _available(cfg, arm, seed):
-                    print(f"[campaign] {arm} graine {seed} : modele absent, ignore")
+                    print(f"[campaign] {arm} graine {seed} : modèle absent, ignoré")
                     continue
                 t0 = time.perf_counter()
                 s = orchestrator.run_arm(ds, sc, arm, seed)
                 _save(cfg, s)
                 logger.log_run(s, dataclasses.asdict(cfg))
-                print(f"[campaign] {cfg.dataset} {name:8s} {arm:17s} s{seed} depassements "
-                      f"{s['overload_arc_hours']:4d} cout {s['cost']:7.0f} replis {s['fallbacks']:2d} "
+                print(f"[campaign] {cfg.dataset} {name:8s} {arm:17s} s{seed} dépassements "
+                      f"{s['overload_arc_hours']:4d} coût {s['cost']:7.0f} replis {s['fallbacks']:2d} "
                       f"({time.perf_counter() - t0:.1f} s)", flush=True)
     logger.close()
     table = summarize(cfg)
@@ -114,7 +114,7 @@ def frontier(cfg: Config, names=("nominal", "spike")) -> pd.DataFrame:
             rows.append({"scenario": name, "arm": "classic", "param": "fixed_margin", "value": margin,
                          "seed": 0, "cost": s["cost"], "overload_arc_hours": s["overload_arc_hours"],
                          "overload_volume": s["overload_volume"], "fallbacks": 0})
-        print(f"[frontier] {cfg.dataset} {name} termine", flush=True)
+        print(f"[frontier] {cfg.dataset} {name} terminé", flush=True)
     df = pd.DataFrame(rows)
     (cfg.results_dir / "tables").mkdir(parents=True, exist_ok=True)
     df.to_csv(cfg.results_dir / "tables" / "frontier.csv", index=False)
@@ -188,7 +188,7 @@ def explain_eval(cfg: Config, n: int = 40) -> dict:
     ex = Explainer(cfg.llm_url, cfg.llm_model, cfg.llm_timeout_s, names)
     result = {"model": cfg.llm_model, "available": ex.available(), "items": []}
     if not result["available"]:
-        print("Modele de langage indisponible : seul le gabarit deterministe est utilise.")
+        print("Modèle de langage indisponible : seul le gabarit déterministe est utilisé.")
     else:
         verdicts = []
         for name in ("spike", "failure", "matrix", "nominal"):
@@ -198,7 +198,7 @@ def explain_eval(cfg: Config, n: int = 40) -> dict:
             e = ex.explain(v, over, use_llm=True)
             result["items"].append({"cycle": v.decision.cycle, "verdict": v.status, "accepted": e.accepted,
                                     "reason": e.reason, "latency_s": e.latency_s, "text": e.text})
-            print(f"[explain] cycle {v.decision.cycle} accepte={e.accepted} ({e.reason})", flush=True)
+            print(f"[explain] cycle {v.decision.cycle} accepté={e.accepted} ({e.reason})", flush=True)
         acc = [i["accepted"] for i in result["items"]]
         result["acceptance_rate"] = float(np.mean(acc)) if acc else None
         result["latency_s_mean"] = float(np.mean([i["latency_s"] for i in result["items"]])) if acc else None

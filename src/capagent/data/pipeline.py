@@ -23,7 +23,7 @@ def download(cfg: Config) -> Path:
     path = Path(cfg.archive)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        print(f"Telechargement de {cfg.archive_url}")
+        print(f"Téléchargement de {cfg.archive_url}")
         urllib.request.urlretrieve(cfg.archive_url, path)
     return path
 

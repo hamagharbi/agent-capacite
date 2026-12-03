@@ -27,7 +27,7 @@ def cmd_prepare(a):
         ds = pipeline.prepare(_cfg(name), force=a.force)
         meta = json.loads((ds.cfg.processed_dir / "meta.json").read_text())
         print(f"{name} : {meta['n_hours']} heures, {len(ds.topo.arcs)} arcs, {len(ds.topo.od_pairs)} couples OD, "
-              f"facteur d'echelle {meta['scale']:.3f}, {meta['missing_hours']} heures incompletes "
+              f"facteur d'échelle {meta['scale']:.3f}, {meta['missing_hours']} heures incomplètes "
               f"({time.perf_counter() - t0:.0f} s)")
         for block, (d0, d1) in meta["block_dates"].items():
             print(f"  {block:6s} {d0[:16]} -> {d1[:16]}")
@@ -81,7 +81,7 @@ def cmd_demo(a):
     names = set(ds.topo.arcs) | set(ds.topo.links)
     ex = Explainer(cfg.llm_url, cfg.llm_model, cfg.llm_timeout_s, names)
     use_llm = a.llm and ex.available()
-    print(f"Jeu {a.dataset}, scenario {sc.describe()}, bras {a.arm}, graine {a.seed}"
+    print(f"Jeu {a.dataset}, scénario {sc.describe()}, bras {a.arm}, graine {a.seed}"
           f"{', explications par ' + cfg.llm_model if use_llm else ', explications par gabarit'}")
 
     def explain(verdict, outcome, rec):
@@ -90,9 +90,9 @@ def cmd_demo(a):
             print(f"    [{e.source}] {e.text}")
 
     s = orchestrator.run_arm(ds, sc, a.arm, a.seed, explainer=explain, verbose=True)
-    print(f"Bilan : {s['overload_arc_hours']} arc-heures en depassement, cout {s['cost']:.0f}, "
+    print(f"Bilan : {s['overload_arc_hours']} arc-heures en dépassement, coût {s['cost']:.0f}, "
           f"{s['modules']} module(s), {s['reroute_cycles']} cycle(s) avec reroutage, "
-          f"{s['fallbacks']} repli(s), {s['clips']} ecretage(s)")
+          f"{s['fallbacks']} repli(s), {s['clips']} écrêtage(s)")
 
 
 def cmd_explain_eval(a):
@@ -110,48 +110,48 @@ def cmd_all(a):
 
 def main(argv=None):
     warnings.filterwarnings("ignore")
-    p = argparse.ArgumentParser(prog="capagent", description="Agent hybride de planification de capacite")
+    p = argparse.ArgumentParser(prog="capagent", description="Agent hybride de planification de capacité")
     sub = p.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("prepare", help="telecharger et preparer les donnees SNDlib")
+    s = sub.add_parser("prepare", help="télécharger et préparer les données SNDlib")
     s.add_argument("--dataset", default="all")
     s.add_argument("--force", action="store_true")
     s.set_defaults(f=cmd_prepare)
-    s = sub.add_parser("train", help="entrainer les previsionnistes")
+    s = sub.add_parser("train", help="entraîner les prévisionnistes")
     s.add_argument("--dataset", default="abilene")
     s.add_argument("--models", nargs="*")
     s.add_argument("--seeds", nargs="*", type=int)
     s.add_argument("--force", action="store_true")
     s.set_defaults(f=cmd_train)
-    s = sub.add_parser("evaluate", help="metriques de prevision et de calibration")
+    s = sub.add_parser("evaluate", help="métriques de prévision et de calibration")
     s.add_argument("--dataset", default="abilene")
     s.set_defaults(f=cmd_evaluate)
-    s = sub.add_parser("campaign", help="ablation a trois bras et scenarios de decalage")
+    s = sub.add_parser("campaign", help="ablation à trois bras et scénarios de décalage")
     s.add_argument("--dataset", default="abilene")
     s.add_argument("--scenarios", nargs="*")
     s.add_argument("--arms", nargs="*")
     s.add_argument("--seeds", nargs="*", type=int)
     s.set_defaults(f=cmd_campaign)
-    s = sub.add_parser("frontier", help="frontiere cout/risque")
+    s = sub.add_parser("frontier", help="frontière coût/risque")
     s.add_argument("--dataset", default="abilene")
     s.set_defaults(f=cmd_frontier)
-    s = sub.add_parser("overhead", help="surcout de chaque module par cycle")
+    s = sub.add_parser("overhead", help="surcoût de chaque module par cycle")
     s.add_argument("--dataset", default="abilene")
     s.set_defaults(f=cmd_overhead)
     s = sub.add_parser("figures", help="figures et tableaux du rapport")
     s.set_defaults(f=cmd_figures)
-    s = sub.add_parser("demo", help="derouler les cycles de decision d'un bras, avec explications")
+    s = sub.add_parser("demo", help="dérouler les cycles de décision d'un bras, avec explications")
     s.add_argument("--dataset", default="abilene")
     s.add_argument("--scenario", default="spike", choices=["nominal", "spike", "failure", "matrix"])
     s.add_argument("--arm", default="hybrid")
     s.add_argument("--seed", type=int, default=0)
     s.add_argument("--explain", action="store_true")
-    s.add_argument("--llm", action="store_true", help="utiliser le modele de langage local (Ollama)")
+    s.add_argument("--llm", action="store_true", help="utiliser le modèle de langage local (Ollama)")
     s.set_defaults(f=cmd_demo)
-    s = sub.add_parser("explain-eval", help="taux d'acceptation des justificatifs du modele de langage")
+    s = sub.add_parser("explain-eval", help="taux d'acceptation des justificatifs du modèle de langage")
     s.add_argument("--dataset", default="abilene")
     s.add_argument("--n", type=int, default=40)
     s.set_defaults(f=cmd_explain_eval)
-    s = sub.add_parser("all", help="toute la chaine, des donnees aux figures")
+    s = sub.add_parser("all", help="toute la chaîne, des données aux figures")
     s.set_defaults(f=cmd_all)
     a = p.parse_args(argv)
     a.f(a)

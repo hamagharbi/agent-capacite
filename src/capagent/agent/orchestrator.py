@@ -225,8 +225,8 @@ def run_arm(ds: Dataset, sc: scenarios.Scenario, arm: str, seed: int = 0, cfg: C
             explainer(verdict, outcome, rec)
         if verbose:
             print(f"cycle {k:2d} {issue:%Y-%m-%d} {verdict.status:8s} {applied.policy:12s} "
-                  f"modules+{n_mod} reroutages {len(applied.reroutes)} cout {applied.cost:7.0f} "
-                  f"depassements {outcome.overload_arc_hours:3d} arc.h", flush=True)
+                  f"modules+{n_mod} reroutages {len(applied.reroutes)} coût {applied.cost:7.0f} "
+                  f"dépassements {outcome.overload_arc_hours:3d} arc.h", flush=True)
     summary = {
         "arm": arm, "scenario": sc.name, "seed": seed, "dataset": ds.cfg.dataset,
         "risk_level": cfg.risk_level, "fixed_margin": cfg.fixed_margin,

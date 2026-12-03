@@ -51,15 +51,15 @@ def template_text(f: dict) -> str:
     parts = [f"Cycle {f['cycle']} ({f['date']}) : verdict {f['verdict']}, politique {f['politique']}."]
     if f["extensions"]:
         ext = ", ".join(f"{n} module(s) sur {l}" for l, n in f["extensions"].items())
-        parts.append(f"Extensions : {ext}, pour un cout de {f['cout']}.")
+        parts.append(f"Extensions : {ext}, pour un coût de {f['cout']}.")
     else:
-        parts.append("Aucune extension de capacite.")
+        parts.append("Aucune extension de capacité.")
     if f["reroutages"]:
         rr = "; ".join(f"{r['volume_mbps']} Mbit/s de {r['arc']} vers {' puis '.join(r['detour'])}"
                        for r in f["reroutages"])
         parts.append(f"Reroutages : {rr}.")
     if f["regles_non_respectees"]:
-        parts.append(f"Regles declenchees : {', '.join(f['regles_non_respectees'])}.")
+        parts.append(f"Règles déclenchées : {', '.join(f['regles_non_respectees'])}.")
     return " ".join(parts)
 
 

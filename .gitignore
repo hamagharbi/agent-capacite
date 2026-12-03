@@ -1,0 +1,29 @@
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# donnees telechargees et derivees (recreees par `capagent prepare`)
+data/raw/*.tgz
+data/interim/
+data/processed/
+# artefacts lourds (recrees par `capagent train`)
+results/*/forecasts/
+results/*/models/
+results/*/runs_frontier/
+results/journal.duckdb*
+results/logs/
+# sorties LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.nav
+*.snm
+*.vrb
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+videos/build/
+results/*/runs/
+build.txt
+*.pyc

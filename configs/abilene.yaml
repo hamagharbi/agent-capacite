@@ -1,0 +1,8 @@
+# Jeu principal : Abilene (SNDlib), matrices au pas de 5 minutes, mars a septembre 2004.
+dataset: abilene
+network_file: data/raw/abilene-network.txt
+archive: data/raw/abilene.tgz
+archive_url: https://sndlib.put.poznan.pl/download/directed-abilene-zhang-5min-over-6months-ALL-native.tgz
+native_step_min: 5
+capacity_rule: sndlib
+target_peak_util: 0.8

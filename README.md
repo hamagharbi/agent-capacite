@@ -22,11 +22,7 @@ src/capagent/       code de l'agent
   explain/          justificatifs par modèle de langage local (optionnel) + gabarit
   evaluation/       métriques, campagnes, frontière coût/risque, figures
 tests/              tests unitaires et tests de contrat (pytest)
-paper/              article (LaTeX) et ses tableaux générés (paper/tables/)
-slides/             présentation et pitch (LaTeX Beamer, thème INSAT)
-scripts/            tableaux LaTeX, README en Word, montage des vidéos
-results/            tableaux CSV et figures produits par les commandes
-videos/             vidéo d'installation et vidéo pitch
+results/            modèles entraînés, tableaux CSV et figures produits par les commandes
 ```
 
 ## 1. Prérequis
@@ -40,7 +36,6 @@ videos/             vidéo d'installation et vidéo pitch
 | Processeur graphique | non requis | tout tourne sur processeur |
 | Git | 2.40 ou plus | |
 | Docker | 24 ou plus | seulement pour l'installation par conteneur |
-| LaTeX (MiKTeX ou TeX Live) | | seulement pour recompiler l'article et la présentation |
 | Ollama | | seulement pour les justificatifs en langue naturelle |
 
 ## 2. Installation pas à pas
@@ -133,9 +128,8 @@ Chaque exécution est enregistrée dans `results/<jeu>/runs/` et dans la base `r
 
 ```bash
 capagent figures
-python scripts/make_tables.py
 ```
-La première commande écrit les figures dans `results/figures/` (PDF et PNG) ; la seconde écrit les tableaux LaTeX de l'article dans `paper/tables/`.
+Écrit les figures dans `results/figures/` (PDF et PNG).
 
 ### 3.6 Démonstration d'un bras, cycle par cycle
 
@@ -175,44 +169,14 @@ docker compose exec ollama ollama pull qwen2.5:1.5b
 docker compose run --rm agent demo --scenario spike --arm hybrid --explain --llm
 ```
 
-## 6. Recompiler l'article et la présentation
-
-```bash
-cd paper  && pdflatex main.tex && pdflatex main.tex
-cd ../slides && pdflatex presentation.tex && pdflatex presentation.tex
-pdflatex pitch.tex && pdflatex pitch.tex
-```
-Les figures sont lues dans `results/figures/` et les tableaux dans `paper/tables/` : lancer `capagent figures` et `python scripts/make_tables.py` avant.
-
-## 7. Régénérer les vidéos
-
-Les vidéos utilisent la voix française de Windows (SAPI) et ffmpeg fourni par `imageio-ffmpeg` (`pip install imageio-ffmpeg pymupdf pillow`).
-```bash
-python scripts/video/install_video.py record-a   # clone propre, installation, tests, démo rapide
-python scripts/video/install_video.py record-b   # fonctionnalités sur les résultats complets
-python scripts/video/install_video.py build      # videos/installation_et_tests.mp4 (environ 4 min)
-python scripts/video/pitch_video.py              # videos/pitch.mp4 (environ 2 min), après pitch.tex
-```
-
-## 8. Livrables
-
-| Fichier | Contenu |
-|---|---|
-| `paper/main.pdf` | article (10 pages) |
-| `slides/presentation.pdf` | présentation (18 diapositives) |
-| `slides/pitch.pdf` | diapositives du pitch |
-| `videos/installation_et_tests.mp4` | vidéo d'installation et de tests |
-| `videos/pitch.mp4` | vidéo pitch |
-| `README.md`, `README.docx` | ce guide, en Markdown et en Word |
-
-## 9. Reproductibilité
+## 6. Reproductibilité
 
 - Graines fixées : 0 à 4 pour les modèles neuronaux, 0 pour la permutation du scénario matrice.
 - Toute la configuration est dans `configs/*.yaml` ; un champ inconnu est refusé au chargement.
 - Les blocs apprentissage, validation, calibration et test sont chronologiques et séparés par des zones tampon de 72 heures.
 - Les versions des bibliothèques sont fixées dans `requirements.txt`.
 
-## 10. Problèmes fréquents
+## 7. Problèmes fréquents
 
 | Symptôme | Cause et solution |
 |---|---|

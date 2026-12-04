@@ -22,7 +22,12 @@ results/logs/
 *.synctex.gz
 *.fls
 *.fdb_latexmk
-videos/build/
 results/*/runs/
 build.txt
 *.pyc
+# livrables (article, présentation, vidéos) et leurs scripts : hors du dépôt
+paper/
+slides/
+videos/
+scripts/
+README.docx
